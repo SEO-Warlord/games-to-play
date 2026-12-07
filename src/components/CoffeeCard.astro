@@ -1,0 +1,11 @@
+---
+import Icon from './Icon.astro';
+import { COFFEE } from '../lib/icons';
+import { SUPPORT_URL } from '../lib/site';
+interface Props { title: string; text: string }
+const { title, text } = Astro.props;
+---
+<aside class="coffee-card" aria-label="Support this site">
+  <div><strong>{title}</strong><span>{text}</span></div>
+  <a href={SUPPORT_URL} target="_blank" rel="noopener"><Icon d={COFFEE} size={18} />Buy me a coffee</a>
+</aside>

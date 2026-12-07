@@ -1,0 +1,6 @@
+---
+// A single-path stroke icon on a 24x24 grid. Decorative unless a label is given.
+interface Props { d: string; size?: number; stroke?: string; width?: number; label?: string; class?: string }
+const { d, size = 24, stroke = 'currentColor', width = 2, label, class: cls } = Astro.props;
+---
+<svg class={cls} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} stroke-width={width} stroke-linecap="round" stroke-linejoin="round" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}><path d={d} /></svg>

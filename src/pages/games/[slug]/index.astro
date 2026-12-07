@@ -1,0 +1,125 @@
+---
+import Base from '../../../layouts/Base.astro';
+import KindIcon from '../../../components/KindIcon.astro';
+import CoffeeCard from '../../../components/CoffeeCard.astro';
+import { GAMES, players } from '../../../data/games';
+import { KINDS, RULES, type Game } from '../../../data/types';
+import { similar } from '../../../lib/finder';
+import { ALERT } from '../../../lib/icons';
+import { breadcrumbs, gameFaq } from '../../../lib/schema';
+
+export function getStaticPaths() {
+  return GAMES.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+const { game: g } = Astro.props as { game: Game };
+const kind = KINDS[g.kind];
+const like = similar(GAMES, g);
+const listHref = { board: '/family-board-games/', card: '/card-games-for-2-players/', deck: '/games-to-play-with-a-deck-of-cards/', party: '/party-games-for-adults/', outdoor: '/backyard-games/', nogear: '/games-to-play-outside/' }[g.kind];
+const needsLine = g.needs === 'deck' ? `A standard 52-card deck${g.gear ? `, plus ${g.gear}` : ''}.` : g.needs === 'nothing' ? (g.gear ? `Nothing to buy: ${g.gear}.` : 'Nothing at all.') : g.gear ? `The game, plus ${g.gear}.` : 'The game itself.';
+const title = `How to play ${g.name}: players, time, age and tips`.length <= 60 ? `How to play ${g.name}: players, time, age and tips` : `How to play ${g.name}`;
+const description = `${g.name}: ${players(g)}, about ${g.time} minutes, ages ${g.age}+. ${g.pitch}`.slice(0, 158);
+---
+<Base
+  title={title}
+  description={description}
+  bare
+  ogImage={`/og/game-${g.slug}.png`}
+  jsonLd={[breadcrumbs([['Home', '/'], ['All games', '/games/'], [g.name, `/games/${g.slug}/`]], Astro.site!), gameFaq(g)]}
+  pageEvent={{ event: 'game_viewed', props: { game: g.slug } }}
+>
+  <section class="game-hero" style={`background:${kind.color}`}>
+    <div class="wrap">
+      <div class="hero-text">
+        <nav aria-label="Breadcrumb" class="crumbs"><a href="/">Home</a> / <a href={listHref}>{kind.plural}</a> / {g.name}</nav>
+        <div class="hero-title">
+          <div class="tile"><KindIcon kind={g.kind} size={38} /></div>
+          <div>
+            <span class="eyebrow" style="color:inherit;opacity:.9">{kind.label} · {g.style}</span>
+            <h1>{g.name}</h1>
+          </div>
+        </div>
+        <p>{g.pitch}</p>
+      </div>
+      <div class="own-box" data-own={g.slug}>
+        <button type="button" class="own-btn" aria-pressed="false">
+          <svg class="icon-add" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+          <svg class="icon-done" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#7ee2a8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4.5 4.5L19 7"></path></svg>
+          <span class="own-label">{g.needs === 'own' ? 'We own this' : 'Add to my shelf'}</span>
+        </button>
+        <p class="own-hint" data-when="off">Add it to your shelf to filter by games you have.</p>
+        <p class="own-note" role="status" data-when="on" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" set:html={ALERT} />
+          <span>Saved on this device only, no account. Clearing cookies or site data erases your shelf. <a href="/shelf/" style="color:var(--link)">See your shelf</a></span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap main">
+    <div class="two-col">
+      <div class="grow section" style="gap:22px">
+        <section class="glance" aria-label="At a glance">
+          <div><span class="k">Players</span><b>{g.min === g.max ? g.min : `${g.min}–${g.max}`}</b><small>{g.best ? `Best with ${g.best}` : g.min === g.max ? 'Exactly' : 'Any in that range'}</small></div>
+          <div><span class="k">Time</span><b>{g.time} min</b><small>One game</small></div>
+          <div><span class="k">Age</span><b>{g.age}+</b><small>From the box</small></div>
+          <div><span class="k">Rules</span><b>{RULES[g.rules].replace(' rules', '')}</b><small>{['', 'Teach in 5 min', 'One round to learn', 'Takes a few games'][g.rules]}</small></div>
+        </section>
+
+        <section class="section" aria-labelledby="good-h">
+          <h2 id="good-h">Good for</h2>
+          <ul class="tags">{g.goodFor.map((t) => <li>{t}</li>)}</ul>
+        </section>
+
+        <section class="box" aria-labelledby="teach-h">
+          <h2 id="teach-h">How to play {g.name}</h2>
+          <ol class="steps">{g.teach.map((t) => <li><span>{t}</span></li>)}</ol>
+          <p class="small muted">You need: {needsLine} {g.where === 'out' ? 'Play outside.' : g.where === 'both' ? 'Works inside or out.' : ''}</p>
+        </section>
+
+        <section class="section" aria-labelledby="pc-h">
+          <h2 id="pc-h">{g.needs === 'own' ? 'Before you buy it' : 'Before you play'}</h2>
+          <div class="pros-cons">
+            <div><span class="good">Why people love it</span><ul>{g.love.map((t) => <li>{t}</li>)}</ul></div>
+            <div><span class="bad">Watch out for</span><ul>{g.watch.map((t) => <li>{t}</li>)}</ul></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side section" style="gap:16px">
+        <section class="box" style="padding:0;gap:0;overflow:hidden" aria-labelledby="like-h">
+          <h2 id="like-h" style="padding:14px 16px 8px;font-size:20px">If you like {g.name}</h2>
+          <ul class="rows" style="border:0;border-radius:0">
+            {like.map(({ game: o, reason }) => (
+              <li><a class="row-link" href={`/games/${o.slug}/`} style="flex-direction:column;align-items:flex-start;gap:2px"><strong style="color:var(--link)">{o.name}</strong><span style="text-align:left;color:var(--ink);font-size:14px">{reason}</span></a></li>
+            ))}
+          </ul>
+        </section>
+        <CoffeeCard title="Worked out what to play?" text="Free, no ads in your way. A coffee keeps it going." />
+        <a class="btn btn-accent" href="/">Find a game for tonight</a>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { addGame, hasGame, onShelfChange, removeGame } from '../../../lib/shelf';
+  import { track } from '../../../lib/track';
+  const box = document.querySelector<HTMLElement>('[data-own]')!;
+  const slug = box.dataset.own!;
+  const btn = box.querySelector<HTMLButtonElement>('.own-btn')!;
+  const label = btn.querySelector('.own-label')!;
+  const first = label.textContent;
+  function paint() {
+    const on = hasGame(slug);
+    btn.setAttribute('aria-pressed', String(on));
+    label.textContent = on ? 'On your shelf' : first;
+    box.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => (e.hidden = (e.dataset.when === 'on') !== on));
+  }
+  btn.addEventListener('click', () => {
+    if (hasGame(slug)) { removeGame(slug); track('shelf_removed', { game: slug }); }
+    else { addGame(slug); track('shelf_added', { game: slug }); }
+    paint();
+  });
+  onShelfChange(paint);
+  paint();
+</script>

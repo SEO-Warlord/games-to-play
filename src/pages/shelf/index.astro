@@ -1,0 +1,151 @@
+---
+import Base from '../../layouts/Base.astro';
+import CoffeeCard from '../../components/CoffeeCard.astro';
+import { GAMES, players } from '../../data/games';
+import { KINDS, RULES } from '../../data/types';
+import { KIND_PATHS, ALERT } from '../../lib/icons';
+
+// A slim copy of the game list for the browser: the shelf itself lives in localStorage.
+const slim = GAMES.map((g) => ({
+  s: g.slug, n: g.name, k: g.kind, c: KINDS[g.kind].color, mn: g.min, mx: g.max,
+  m: `${players(g)} · ${g.time} min · ${g.age}+ · ${RULES[g.rules]}`,
+}));
+const icons = Object.fromEntries(Object.entries(KIND_PATHS));
+---
+<Base title="My shelf: the games you own" description="The games you have marked as owned on Games to Play, saved in this browser. Pick a player count to see what you can play tonight." noindex>
+  <div class="section">
+    <h1>My shelf</h1>
+    <p class="muted">Games you marked with “We own this”. Pick how many are playing to see what fits tonight.</p>
+  </div>
+
+  <div class="warn-box" role="note">
+    <div>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" set:html={ALERT} />
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h2>Your shelf lives in this browser only</h2>
+        <p>There is no account. If you clear cookies or site data, browse privately, or switch phones or browsers, your shelf is erased. Download a backup now and then to be safe.</p>
+      </div>
+    </div>
+    <div class="warn-actions">
+      <button type="button" class="btn btn-dark" id="backup">Download backup</button>
+      <label class="btn btn-light" style="cursor:pointer">Restore backup<input type="file" id="restore" accept="application/json,.json" class="visually-hidden" /></label>
+    </div>
+    <p id="restore-msg" class="small" role="status" style="flex-basis:100%" hidden></p>
+  </div>
+
+  <div class="two-col">
+    <div class="grow section">
+      <div class="stepper" style="background:#fff;border:1px solid var(--line)">
+        <div><strong>What can we play tonight?</strong><div class="small muted">Number of players</div></div>
+        <div class="stepper-controls">
+          <button type="button" class="step-btn" data-step="-1" aria-label="One fewer player">−</button>
+          <output class="step-out" id="n" aria-live="polite">4</output>
+          <button type="button" class="step-btn plus" data-step="1" aria-label="One more player">+</button>
+        </div>
+      </div>
+      <p class="small muted" id="summary"></p>
+      <ul class="shelf-list" id="list"></ul>
+      <div class="empty" id="empty" hidden>
+        <strong>Your shelf is empty</strong>
+        <span class="small">Open any game and tap “We own this” to add it. Then the finder can pick from games on your shelf only.</span>
+        <div class="chips-row" style="margin-top:6px"><a class="chip-link" href="/games/">Browse all games</a><a class="chip-link" href="/">Find a game</a></div>
+      </div>
+    </div>
+    <div class="side section">
+      <div class="dark-note">
+        <h2>Pick from your shelf</h2>
+        <p>In the finder, choose “Games on my shelf” under What have you got, and the three picks come from games you own.</p>
+        <a class="btn btn-accent" href="/?h=shelf">Find a game from my shelf</a>
+      </div>
+      <CoffeeCard title="Found a game for tonight?" text="This site is free with no sign-up. A coffee keeps it that way." />
+    </div>
+  </div>
+  <script type="application/json" id="games-data" set:html={JSON.stringify({ games: slim, icons })} />
+</Base>
+
+<script>
+  import { backupBlob, onShelfChange, readShelf, removeGame, restoreFrom } from '../../lib/shelf';
+  import { track } from '../../lib/track';
+  type G = { s: string; n: string; k: string; c: string; mn: number; mx: number; m: string };
+  const data = JSON.parse(document.getElementById('games-data')!.textContent!) as { games: G[]; icons: Record<string, string> };
+  const bySlug = new Map(data.games.map((g) => [g.s, g]));
+  const list = document.getElementById('list')!;
+  const empty = document.getElementById('empty')!;
+  const summary = document.getElementById('summary')!;
+  const out = document.getElementById('n')!;
+  let n = 4;
+
+  function tile(g: G) {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.style.background = g.c;
+    t.innerHTML = `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${data.icons[g.k] ?? ''}</svg>`;
+    return t;
+  }
+
+  function render() {
+    out.textContent = String(n);
+    const owned = readShelf().map((s) => bySlug.get(s)).filter((g): g is G => !!g);
+    list.replaceChildren();
+    empty.hidden = owned.length > 0;
+    summary.hidden = owned.length === 0;
+    const fits = (g: G) => g.mn <= n && n <= g.mx;
+    owned.sort((a, b) => Number(fits(b)) - Number(fits(a)) || a.n.localeCompare(b.n));
+    const count = owned.filter(fits).length;
+    summary.textContent = `${owned.length} ${owned.length === 1 ? 'game' : 'games'} on your shelf. ${count} ${count === 1 ? 'works' : 'work'} for ${n} ${n === 1 ? 'player' : 'players'}.`;
+    for (const g of owned) {
+      const li = document.createElement('li');
+      li.className = 'shelf-item' + (fits(g) ? '' : ' off');
+      const info = document.createElement('div');
+      info.className = 'info';
+      const a = document.createElement('a');
+      a.href = `/games/${g.s}/`;
+      a.textContent = g.n;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = g.m;
+      const fit = document.createElement('span');
+      fit.className = fits(g) ? 'fit-yes' : 'fit-no';
+      fit.textContent = fits(g) ? `Works for ${n}` : n < g.mn ? `Needs at least ${g.mn}` : `Takes ${g.mx} at most`;
+      info.append(a, meta, fit);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'icon-btn';
+      rm.setAttribute('aria-label', `Remove ${g.n} from your shelf`);
+      rm.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      rm.addEventListener('click', () => { removeGame(g.s); track('shelf_removed', { game: g.s, from: 'shelf' }); });
+      li.append(tile(g), info, rm);
+      list.append(li);
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => { n = Math.min(20, Math.max(1, n + Number(b.dataset.step))); render(); }));
+
+  document.getElementById('backup')!.addEventListener('click', () => {
+    const url = URL.createObjectURL(backupBlob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `games-to-play-shelf-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  const msg = document.getElementById('restore-msg')!;
+  document.getElementById('restore')!.addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const added = restoreFrom(await file.text(), (s) => bySlug.has(s));
+      msg.textContent = added ? `Restored ${added} ${added === 1 ? 'game' : 'games'}.` : 'Nothing new in that backup: those games are already on your shelf.';
+    } catch {
+      msg.textContent = 'That file is not a Games to Play backup.';
+    }
+    msg.hidden = false;
+    input.value = '';
+  });
+
+  onShelfChange(render);
+  render();
+</script>

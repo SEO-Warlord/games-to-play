@@ -1,0 +1,64 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameRow from '../../components/GameRow.astro';
+import CoffeeCard from '../../components/CoffeeCard.astro';
+import { GAMES } from '../../data/games';
+import { LISTS, rankInList, type GameList } from '../../data/lists';
+import { filterQuery } from '../../lib/finder';
+import { breadcrumbs, faqPage, itemList } from '../../lib/schema';
+
+export function getStaticPaths() {
+  return LISTS.map((list) => ({ params: { list: list.slug }, props: { list } }));
+}
+const { list } = Astro.props as { list: GameList };
+const games = GAMES.filter(list.test).sort(rankInList);
+const used = new Set<string>();
+const groups = list.groups
+  .map((grp) => {
+    const items = games.filter((g) => !used.has(g.slug) && grp.test(g));
+    items.forEach((g) => used.add(g.slug));
+    return { h: grp.h, items };
+  })
+  .filter((grp) => grp.items.length);
+const others = LISTS.filter((l) => l.slug !== list.slug).slice(0, 8);
+---
+<Base
+  title={list.title}
+  description={list.description}
+  ogImage={`/og/list-${list.slug}.png`}
+  jsonLd={[breadcrumbs([['Home', '/'], [list.h1, `/${list.slug}/`]], Astro.site!), itemList(list.h1, games, Astro.site!), faqPage(list.faq)]}
+  pageEvent={{ event: 'list_viewed', props: { list: list.slug } }}
+>
+  <nav aria-label="Breadcrumb" class="small muted"><a href="/">Home</a> / {list.h1}</nav>
+  <div class="section" style="gap:8px;max-width:760px">
+    <h1>{list.h1}</h1>
+    <p>{list.intro}</p>
+    <p class="muted small">{games.length} games · times and ages from the box</p>
+  </div>
+  <div class="two-col">
+    <div class="grow section" style="gap:22px">
+      {groups.map((grp, i) => (
+        <section class="section" aria-labelledby={`g${i}`}>
+          <h2 id={`g${i}`}>{grp.h}</h2>
+          <ul class="rows">{grp.items.map((g) => <GameRow game={g} />)}</ul>
+        </section>
+      ))}
+      <section class="section" aria-labelledby="faq-h">
+        <h2 id="faq-h">Quick answers</h2>
+        <div class="faq">{list.faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+      </section>
+    </div>
+    <aside class="side section" style="gap:16px">
+      <div class="dark-note">
+        <h2>Narrow it down</h2>
+        <p>Tell the finder the youngest player, how long you've got and how many rules you can face. It picks three and says why.</p>
+        <a class="btn btn-accent" href={`/?${filterQuery(list.preset)}`}>Open the finder</a>
+      </div>
+      <CoffeeCard title="Found a good one?" text="Lists like this take hours to put together. A coffee says thanks." />
+      <section class="section" aria-labelledby="more-h">
+        <h2 id="more-h" style="font-size:18px">More lists</h2>
+        <div class="chips-row">{others.map((l) => <a class="chip-link" href={`/${l.slug}/`}>{l.h1}</a>)}</div>
+      </section>
+    </aside>
+  </div>
+</Base>

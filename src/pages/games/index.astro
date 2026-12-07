@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameRow from '../../components/GameRow.astro';
+import { GAMES } from '../../data/games';
+import { KINDS, type Kind } from '../../data/types';
+import { breadcrumbs } from '../../lib/schema';
+
+const order: Kind[] = ['board', 'card', 'party', 'deck', 'outdoor', 'nogear'];
+const groups = order.map((k) => ({ k, games: GAMES.filter((g) => g.kind === k).sort((a, b) => a.name.localeCompare(b.name)) }));
+---
+<Base
+  title="Every game we cover, from Catan to Capture the Flag"
+  description={`All ${GAMES.length} board games, card games, party games, deck-of-cards games and outdoor games on Games to Play, with players, time and age.`}
+  jsonLd={[breadcrumbs([['Home', '/'], ['All games', '/games/']], Astro.site!)]}
+>
+  <div class="section" style="gap:8px">
+    <h1>All games</h1>
+    <p class="muted">{GAMES.length} games. Tap one for how to play it, or <a href="/">let the finder pick</a>.</p>
+    <div class="chips-row">{groups.map((g) => <a class="chip-link" href={`#${g.k}`}>{KINDS[g.k].plural}</a>)}</div>
+  </div>
+  {groups.map((grp) => (
+    <section class="section" aria-labelledby={grp.k}>
+      <h2 id={grp.k}>{KINDS[grp.k].plural}</h2>
+      <ul class="rows">{grp.games.map((g) => <GameRow game={g} />)}</ul>
+    </section>
+  ))}
+</Base>

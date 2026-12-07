@@ -1,0 +1,16 @@
+---
+import KindIcon from './KindIcon.astro';
+import type { Game } from '../data/types';
+import { KINDS, RULES } from '../data/types';
+import { players } from '../data/games';
+interface Props { game: Game; note?: string }
+const { game: g, note } = Astro.props;
+---
+<li class="game-row">
+  <div class="tile" style={`background:${KINDS[g.kind].color}`}><KindIcon kind={g.kind} size={24} /></div>
+  <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+    <h3><a href={`/games/${g.slug}/`}>{g.name}</a></h3>
+    <span class="meta">{players(g)} · {g.time} min · {g.age}+ · {RULES[g.rules]}</span>
+    <span class="small">{note ?? g.pitch}</span>
+  </div>
+</li>

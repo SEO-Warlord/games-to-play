@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import CoffeeCard from '../../components/CoffeeCard.astro';
+import { GAMES } from '../../data/games';
+import { LISTS } from '../../data/lists';
+import { SISTERS } from '../../lib/site';
+---
+<Base title="About Games to Play" description={`How Games to Play picks games: ${GAMES.length} board, card, party and outdoor games, written up by hand, matched to your group with plain reasons.`}>
+  <article class="section" style="max-width:720px;gap:14px">
+    <h1>About Games to Play</h1>
+    <p>Games to Play helps you pick something to play right now. Tell it how many of you there are, whether you are inside or out, the youngest player, how long you have, how many rules you can face and what you have got. It suggests three games and says why each one fits.</p>
+    <h2>How the picks work</h2>
+    <p>Player count, indoors or outdoors and what you have got are hard limits: a game that cannot work for your group never shows. Time, age and rules are scored, so a game a little longer or a little deeper than you asked for can still show, with a note saying so.</p>
+    <h2>Where the games come from</h2>
+    <p>The list is {GAMES.length} games picked and written up by hand: classic board games, modern favourites, card games with their own deck, games for a standard deck of cards, party games and outdoor games. The descriptions, rules summaries and ratings are our own. Player counts, times and ages follow what the publishers print on the box. Game names belong to their owners and are used only to describe the games.</p>
+    <h2>Your shelf</h2>
+    <p>Mark a game “We own this” and it goes on <a href="/shelf/">My shelf</a>. The shelf is stored in your browser only. There is no account, so clearing cookies or site data erases it. Download a backup from the shelf page to keep it safe.</p>
+    <h2>Lists</h2>
+    <p>{LISTS.map((l, i) => <>{i ? ', ' : ''}<a href={`/${l.slug}/`}>{l.h1.toLowerCase()}</a></>)}.</p>
+    <p class="small muted">Part of <a href={SISTERS.tiny.url}>{SISTERS.tiny.name}</a>. Need dice? Try <a href={SISTERS.dice.url}>{SISTERS.dice.name}</a>.</p>
+    <CoffeeCard title="Free, no sign-up, no ads in your way" text="If it settled a game night, a coffee helps keep it running." />
+  </article>
+</Base>

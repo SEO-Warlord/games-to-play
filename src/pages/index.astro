@@ -1,0 +1,191 @@
+---
+import Base from '../layouts/Base.astro';
+import PickCard from '../components/PickCard.astro';
+import CoffeeCard from '../components/CoffeeCard.astro';
+import { GAMES, players } from '../data/games';
+import { LISTS } from '../data/lists';
+import { DEFAULTS, OPTIONS, findGames } from '../lib/finder';
+import { faqPage, webApp } from '../lib/schema';
+
+const f = DEFAULTS;
+const all = findGames(GAMES, f);
+const picks = all.slice(0, 3);
+const also = all.slice(3, 8);
+const groups: { key: keyof typeof OPTIONS; name: string; label: string }[] = [
+  { key: 'where', name: 'w', label: 'Where are you playing?' },
+  { key: 'youngest', name: 'a', label: 'Youngest player' },
+  { key: 'time', name: 't', label: 'How long have you got?' },
+  { key: 'rules', name: 'r', label: 'How much rule-reading?' },
+  { key: 'have', name: 'h', label: 'What have you got?' },
+];
+const current: Record<string, string | number> = { where: f.where, youngest: f.youngest, time: f.time, rules: f.rules, have: f.have };
+const FAQ = [
+  { q: 'How does Games to Play pick games?', a: 'A game only shows up if it plays your exact number of people, suits indoors or outdoors, and needs only what you have got. Then it ranks them by time, the youngest player’s age and how many rules you want, and says why each one fits.' },
+  { q: 'Do I need an account?', a: 'No. Mark games you own and they are saved in your browser as your shelf. Clearing cookies or site data erases it, so download a backup from the shelf page.' },
+];
+---
+<Base
+  title="What should we play? Game finder for any group"
+  description="Pick a board game, card game or outdoor game for your group. Set players, indoors or out, youngest age, time and rules: get three picks with the reasons they fit."
+  jsonLd={[webApp(Astro.site!), faqPage(FAQ)]}
+>
+  <div class="finder">
+    <form class="panel" id="finder" aria-label="Your game night" action="/" method="get">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h1>What should we play?</h1>
+        <p class="muted">Tell us who's playing and where. We'll pick three games and say why each one fits.</p>
+      </div>
+      <div class="stepper">
+        <label for="p" style="font-weight:700;font-size:15px">How many people?</label>
+        <div class="stepper-controls">
+          <button type="button" class="step-btn" data-step="-1" aria-label="One fewer player">−</button>
+          <input id="p" name="p" class="step-out" type="number" inputmode="numeric" min="1" max="30" value={f.players} style="width:64px;border:0;background:transparent;color:inherit" />
+          <button type="button" class="step-btn plus" data-step="1" aria-label="One more player">+</button>
+        </div>
+      </div>
+      {groups.map((grp) => (
+        <fieldset>
+          <legend>{grp.label}</legend>
+          <div class="pills">
+            {(OPTIONS[grp.key] as [string | number, string][]).map(([v, label]) => (
+              <label class="pill"><input type="radio" name={grp.name} value={v} checked={current[grp.key] === v} /><span>{label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <noscript><button class="btn btn-dark" type="submit">Show games</button></noscript>
+    </form>
+
+    <section class="results" aria-labelledby="picks-h" aria-live="polite">
+      <div class="results-head">
+        <div>
+          <h2 id="picks-h" style="font-size:28px">3 games for {f.players} people indoors</h2>
+          <ul class="answer-chips" id="chips"></ul>
+        </div>
+        <button type="button" class="btn btn-accent" id="shuffle">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4c4 0 6 10 10 10h4"></path><path d="M3 17h4c1.6 0 2.8-1.6 3.8-3.6M13.2 9.6C14.2 8 15.4 7 17 7h4"></path><path d="M18 4l3 3-3 3M18 14l3 3-3 3"></path></svg>
+          Show me three others
+        </button>
+      </div>
+      <p class="small muted" id="shelf-note" hidden></p>
+      <ul class="picks" id="picks">
+        {picks.map((p, i) => <PickCard pick={p} rank={i + 1} />)}
+      </ul>
+      <div class="empty" id="empty" hidden>
+        <h3 style="font-size:22px">Nothing fits all of that</h3>
+        <p>Try "Either" for where you're playing, or allow games you'd own or buy. Most games top out at 4 to 6 players, so big groups do best with party games.</p>
+      </div>
+      <div class="two-col">
+        <section class="grow section" aria-labelledby="also-h" id="also-wrap">
+          <h2 id="also-h" style="font-size:20px">Also fits</h2>
+          <ul class="rows" id="also">
+            {also.map((p) => <li><a class="row-link" href={`/games/${p.game.slug}/`}><strong>{p.game.name}</strong><span>{players(p.game)} · {p.game.time} min</span></a></li>)}
+          </ul>
+        </section>
+        <section class="side dark-note" aria-labelledby="how-h">
+          <h2 id="how-h">How we pick</h2>
+          <p>A game only shows up if it plays your exact number of people, suits where you are, and needs only what you've got.</p>
+          <p>Then we rank by time, age and rules. If one is a little long or a little old for your youngest, we say so instead of hiding it.</p>
+        </section>
+      </div>
+      <CoffeeCard title="Sorted game night?" text="This site is free and always will be. A coffee keeps new games coming." />
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="lists-h">
+    <h2 id="lists-h">Popular lists</h2>
+    <div class="chips-row">
+      {LISTS.map((l) => <a class="chip-link" href={`/${l.slug}/`}>{l.h1}</a>)}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { GAMES } from '../data/games';
+  import { OPTIONS, findGames, readFilters, filterQuery, type Filters } from '../lib/finder';
+  import { pickCard, alsoRow } from '../lib/pick-dom';
+  import { readShelf, onShelfChange } from '../lib/shelf';
+  import { debouncedTrack } from '../lib/track';
+
+  const form = document.getElementById('finder') as HTMLFormElement;
+  const input = document.getElementById('p') as HTMLInputElement;
+  const picksEl = document.getElementById('picks')!;
+  const alsoEl = document.getElementById('also')!;
+  const alsoWrap = document.getElementById('also-wrap')!;
+  const emptyEl = document.getElementById('empty')!;
+  const head = document.getElementById('picks-h')!;
+  const chips = document.getElementById('chips')!;
+  const shuffle = document.getElementById('shuffle') as HTMLButtonElement;
+  const shelfNote = document.getElementById('shelf-note')!;
+  const send = debouncedTrack(1500);
+  let page = 0;
+
+  const label = (key: keyof typeof OPTIONS, v: string | number) => (OPTIONS[key] as [string | number, string][]).find((o) => o[0] === v)?.[1] ?? '';
+
+  function current(): Filters {
+    const fd = new FormData(form);
+    const q = new URLSearchParams();
+    for (const [k, v] of fd) q.set(k, String(v));
+    return readFilters(q);
+  }
+
+  function setForm(f: Filters) {
+    input.value = String(f.players);
+    const map: Record<string, string> = { w: f.where, a: String(f.youngest), t: String(f.time), r: String(f.rules), h: f.have };
+    for (const [name, value] of Object.entries(map)) {
+      const r = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
+      if (r) r.checked = true;
+    }
+  }
+
+  function render(user = true) {
+    const f = current();
+    const shelf = readShelf();
+    const all = findGames(GAMES, f, shelf);
+    shelfNote.hidden = f.have !== 'shelf';
+    shelfNote.replaceChildren(shelf.length
+      ? `Picking from the ${shelf.length} ${shelf.length === 1 ? 'game' : 'games'} on your shelf, plus games that need only a deck of cards or nothing. `
+      : 'Your shelf is empty, so these need only a deck of cards or nothing. Open any game and tap “We own this” to add it. ');
+    const a = document.createElement('a');
+    a.href = '/shelf/';
+    a.textContent = 'See my shelf';
+    shelfNote.append(a);
+    const start = all.length > 3 ? (page * 3) % all.length : 0;
+    const rot = all.slice(start).concat(all.slice(0, start));
+    const picks = rot.slice(0, 3);
+    picksEl.replaceChildren(...picks.map((p, i) => pickCard(p, i + 1)));
+    alsoEl.replaceChildren(...rot.slice(3, 8).map(alsoRow));
+    alsoWrap.hidden = all.length <= 3;
+    emptyEl.hidden = all.length > 0;
+    shuffle.hidden = all.length <= 3;
+    const where = { in: 'indoors', out: 'outdoors', any: 'anywhere' }[f.where];
+    head.textContent = all.length
+      ? `${picks.length === 1 ? '1 game' : `${picks.length} games`} for ${f.players} ${f.players === 1 ? 'player' : 'people'} ${where}`
+      : `No games for ${f.players} ${where} yet`;
+    chips.replaceChildren(...[
+      `${f.players} ${f.players === 1 ? 'player' : 'people'}`, label('where', f.where), `Youngest ${label('youngest', f.youngest)}`,
+      label('time', f.time), `${label('rules', f.rules)} rules`, label('have', f.have), `${all.length} fit`,
+    ].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    if (!user) return;
+    history.replaceState(null, '', `/?${filterQuery(f)}`);
+    send('finder_used', { players: f.players, where: f.where, youngest: f.youngest, time: f.time, rules: f.rules, have: f.have, results: all.length });
+  }
+
+  form.addEventListener('change', () => { page = 0; render(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const n = Math.min(30, Math.max(1, (Number(input.value) || 1) + Number(b.dataset.step)));
+      input.value = String(n);
+      page = 0;
+      render();
+    }),
+  );
+  input.addEventListener('input', () => { page = 0; render(); });
+  shuffle.addEventListener('click', () => { page++; render(); });
+  onShelfChange(() => render(false));
+
+  const q = new URLSearchParams(location.search);
+  if ([...q.keys()].length) setForm(readFilters(q));
+  render(false);
+</script>

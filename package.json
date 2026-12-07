@@ -1,0 +1,26 @@
+{
+  "name": "games-to-play",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@fontsource/inter": "^5.2.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.63.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "@fontsource/space-grotesk": "^5.2.0"
+  }
+}
