@@ -1,0 +1,28 @@
+name: Site check
+
+# Builds the site and runs the shared site rules on the output: title length, no answer in the title,
+# meta description, canonical/sitemap/robots host, no email signups, PostHog present, broken links.
+# The rules live in SEO-Warlord/100-tiny-sites tools/site-check; scripts/site-check.mjs is a copy.
+on:
+  pull_request:
+  push:
+    branches: ['claude/project-thread-43exo2']
+  workflow_dispatch:
+
+jobs:
+  site-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          CI: true
+          PUBLIC_POSTHOG_KEY: phc_site_check_dummy
+      - name: Site rules on the built site
+        run: node scripts/site-check.mjs --host https://games-to-play.100tinysites.com --dist dist
